@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#faf8f4">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="5 Букв">
+    <title>5 Букв — Тетрадная игра в слова</title>
+    <style>
+        :root {
+            --paper-bg: #faf8f4;
+            --grid-line: rgba(148, 163, 184, 0.26);
+            --margin-line: rgba(239, 68, 68, 0.24);
+            --ink-dark: #0f172a;
+            --ink-body: #334155;
+            --ink-muted: #64748b;
+            --ink-soft: #94a3b8;
+            --border-light: #e2e8f0;
+            --border-mid: #cbd5e1;
+            --surface-soft: #f8fafc;
+            --surface-muted: #f1f5f9;
+
+            --correct-bg: #10b981;
+            --correct-border: #059669;
+            --correct-soft: #ecfdf5;
+            --correct-text: #065f46;
+
+            --present-bg: #fef3c7;
+            --present-border: #f59e0b;
+            --present-dot: #d97706;
+            --present-text: #92400e;
+
+            --absent-bg: #e2e8f0;
+            --absent-border: #cbd5e1;
+            --absent-text: #94a3b8;
+
+            --danger-bg: #fff1f2;
+            --danger-border: #fecdd3;
+            --danger-text: #be123c;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: var(--ink-dark);
+            background-color: var(--paper-bg);
+            background-image:
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 26px 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        @media (min-width: 640px) {
+            body {
+                padding: 18px 16px;
+            }
+            body::before {
+                content: '';
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 56px;
+                width: 1.5px;
+                background-color: var(--margin-line);
+                pointer-events: none;
+                z-index: 0;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .font-hand {
+            font-family: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive, sans-serif;
+            font-style: italic;
+        }
+
+        /* ==================== ОБЩИЕ КАРТОЧКИ И КНОПКИ ==================== */
+        .paper-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(203, 213, 225, 0.8);
+            border-radius: 22px;
+            box-shadow:
+                0 12px 32px -10px rgba(15, 23, 42, 0.09),
+                0 4px 12px -4px rgba(15, 23, 42, 0.04);
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+
+        button:active {
+            transform: scale(0.985);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px 18px;
+            border-radius: 16px;
+            font-size: 1.06rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+        }
+
+        .btn-primary {
+            background: var(--ink-dark);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+        }
+
+        .btn-primary:hover { background: #1e293b; }
+
+        .btn-emerald {
+            background: var(--correct-soft);
+            color: var(--correct-text);
+            border: 2px solid #a7f3d0;
+        }
+
+        .btn-emerald:hover { background: #d1fae5; }
+
+        .btn-amber {
+            background: #f59e0b;
+            color: #ffffff;
+            box-shadow: 0 5px 14px rgba(245, 158, 11, 0.25);
+        }
+
+        .btn-amber:hover { background: #d97706; }
+
+        .btn-soft {
+            background: var(--surface-muted);
+            color: var(--ink-dark);
+            border: 1.5px solid var(--border-light);
+        }
+
+        .btn-soft:hover { background: #e2e8f0; }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            border: 1.5px solid var(--danger-border);
+        }
+
+        .btn-danger:hover { background: #ffe4e6; }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--ink-muted);
+            padding: 11px 16px;
+            font-weight: 700;
+        }
+
+        .btn-ghost:hover {
+            color: var(--ink-dark);
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        /* ==================== ГЛАВНОЕ МЕНЮ ==================== */
+        .menu-screen {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 440px;
+            margin: auto 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 4px 12px 8px;
+        }
+
+        .hero {
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid var(--border-light);
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+            margin-bottom: 8px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        .hero-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--correct-bg);
+        }
+
+        .hero-title {
+            margin: 0;
+            font-size: clamp(2.7rem, 11vw, 3.4rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+            color: var(--ink-dark);
+        }
+
+        .hero-subtitle {
+            margin: 4px 0 0;
+            font-size: 1.25rem;
+            color: var(--ink-muted);
+            line-height: 1.2;
+        }
+
+        /* Баннер отложенной игры */
+        .resume-card {
+            padding: 16px 18px;
+            border-left: 5px solid #f59e0b;
+        }
+
+        .resume-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .resume-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #d97706;
+            margin-bottom: 4px;
+        }
+
+        .resume-title {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--ink-dark);
+        }
+
+        .resume-meta {
+            margin: 4px 0 0;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--ink-muted);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-soft);
+            transition: background-color 0.15s ease, color 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover {
+            background: var(--danger-bg);
+            color: var(--danger-text);
+        }
+
+        /* Карточка загадывания слова */
+        .setup-card {
+            padding: 18px;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--ink-dark);
+        }
+
+        .pill-tag {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+            background: var(--surface-muted);
+            padding: 5px 11px;
+            border-radius: 10px;
+        }
+
+        .card-desc {
+            margin: 0 0 14px;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            color: var(--ink-muted);
+        }
+
+        /* Переключатель «Кто загадывает» */
+        .setter-block {
+            margin-bottom: 14px;
+        }
+
+        .setter-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-muted);
+            margin-bottom: 8px;
+        }
+
+        .setter-pills {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: var(--surface-muted);
+            padding: 5px;
+            border-radius: 16px;
+            border: 1.5px solid var(--border-light);
+        }
+
+        .setter-pill {
+            padding: 11px 6px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--ink-muted);
+            text-align: center;
+            transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .setter-pill.active {
+            background: #ffffff;
+            color: var(--ink-dark);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1);
+        }
+
+        /* Поле ввода секретного слова — крупный шрифт 25px */
+        .input-wrap {
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .secret-input {
+            width: 100%;
+            padding: 15px 54px 15px 16px;
+            border-radius: 16px;
+            background: var(--surface-soft);
+            border: 2px solid var(--border-light);
+            font-family: inherit;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: var(--ink-dark);
+            outline: none;
+            transition: border-color 0.18s ease, background-color 0.18s ease;
+        }
+
+        .secret-input::placeholder {
+            letter-spacing: 0.02em;
+            font-weight: 600;
+            font-size: 17px;
+            color: var(--ink-soft);
+        }
+
+        .secret-input:focus {
+            border-color: var(--ink-dark);
+            background: #ffffff;
+        }
+
+        .eye-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-soft);
+        }
+
+        .eye-btn:hover {
+            background: var(--surface-muted);
+            color: var(--ink-dark);
+        }
+
+        .eye-btn.active {
+            color: var(--ink-dark);
+        }
+
+        .input-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 0 4px;
+            margin-bottom: 14px;
+            color: var(--ink-soft);
+        }
+
+        .text-ok { color: var(--correct-border) !important; }
+        .text-err { color: var(--danger-text) !important; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 14px 0;
+        }
+
+        .divider-line {
+            height: 1px;
+            flex: 1;
+            background: var(--border-light);
+        }
+
+        .divider-text {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-soft);
+        }
+
+        /* Нижние действия меню */
+        .menu-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .menu-action-btn {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1.5px solid var(--border-light);
+            border-radius: 18px;
+            padding: 13px 12px;
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--ink-body);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .count-badge {
+            background: var(--ink-dark);
+            color: #ffffff;
+            font-size: 0.76rem;
+            font-weight: 800;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==================== ИГРОВОЙ ЭКРАН ==================== */
+        .game-screen {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 560px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .game-header-wrap {
+            width: 100%;
+            padding: 0 8px;
+        }
+
+        .game-header {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .game-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .game-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .game-title {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink-dark);
+        }
+
+        .help-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: var(--surface-muted);
+            color: var(--ink-body);
+            font-size: 0.98rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header-btns {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hdr-btn {
+            padding: 7px 11px;
+            border-radius: 11px;
+            font-size: 0.84rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hdr-btn-save {
+            background: #fffbeb;
+            border: 1.5px solid #fde68a;
+            color: #92400e;
+        }
+
+        .hdr-btn-exit {
+            background: var(--surface-muted);
+            color: var(--ink-body);
+        }
+
+        .game-header-sub {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .setter-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            background: var(--surface-muted);
+            color: var(--ink-body);
+        }
+
+        .setter-badge.maxim {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .setter-badge.vitalik {
+            background: #f5f3ff;
+            color: #6d28d9;
+            border: 1px solid #ddd6fe;
+        }
+
+        .setter-badge.random {
+            background: var(--correct-soft);
+            color: var(--correct-text);
+            border: 1px solid #a7f3d0;
+        }
+
+        .attempt-counter {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--ink-muted);
+        }
+
+        /* Игровая сетка 5×5 — крупные буквы 30–34px */
+        .board-area {
+            width: 100%;
+            max-width: 390px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin: auto 0;
+            padding: 0 10px;
+        }
+
+        .board-grid {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .board-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 7px;
+            width: 100%;
+        }
+
+        .tile {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(30px, 8.6vw, 34px);
+            font-weight: 800;
+            line-height: 1;
+            text-transform: uppercase;
+            border-radius: 15px;
+            background: #ffffff;
+            border: 2.5px solid var(--border-mid);
+            color: var(--ink-dark);
+            user-select: none;
+            box-shadow: 0 3px 6px rgba(15, 23, 42, 0.04);
+            transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease, box-shadow 0.2s ease;
+        }
+
+        .tile.filled {
+            border-color: #475569;
+            animation: tilePop 0.13s ease-out;
+        }
+
+        .tile.active-cell {
+            border-color: var(--ink-dark);
+            box-shadow: 0 0 0 3.5px rgba(15, 23, 42, 0.14);
+        }
+
+        /* Полупрозрачная подсказка угаданной буквы на своём месте */
+        .tile.ghost-hint {
+            color: rgba(5, 150, 105, 0.36);
+            background-color: rgba(236, 253, 245, 0.6);
+            border-color: rgba(16, 185, 129, 0.45);
+            border-style: dashed;
+        }
+
+        .tile.ghost-hint.active-cell {
+            border-style: solid;
+            border-color: var(--correct-bg);
+            box-shadow: 0 0 0 3.5px rgba(16, 185, 129, 0.22);
+        }
+
+        .tile.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: #ffffff;
+            box-shadow: 0 5px 12px rgba(16, 185, 129, 0.28);
+        }
+
+        .tile.present {
+            background-color: var(--present-bg);
+            border-color: var(--present-border);
+            color: var(--present-text);
+            box-shadow: 0 5px 12px rgba(245, 158, 11, 0.2);
+        }
+
+        .tile.present::
